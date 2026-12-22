@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단톡방1</title>
+<meta name="claude:search" content="클릭할 때마다 말풍선과 안내 메시지가 하나씩 나타나는 연출용 단체 채팅 화면입니다. 뒤로 가기 버튼을 누르면 처음부터 다시 시작합니다.">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#abc0d1;color:#111;font:16px/1.4 -apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+#app{max-width:430px;height:100%;margin:auto;display:flex;flex-direction:column;cursor:pointer;user-select:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+h1{font-size:20px}
+.btn{height:44px;min-width:46px;border:0;border-radius:22px;background:#dfe7ee;font-size:30px;display:flex;align-items:center;justify-content:center;gap:16px;cursor:pointer;color:#111}
+.right{padding:0 16px;cursor:inherit}
+svg{width:24px;height:24px;fill:none;stroke:#111;stroke-width:2;stroke-linecap:round}
+main{flex:1;overflow-y:auto;padding:4px 14px 16px}
+.sys{width:fit-content;max-width:100%;margin:12px auto;padding:5px 13px;border-radius:14px;background:rgba(40,60,80,.28);color:#fff;font-size:13px;text-align:center}
+.row{display:flex;gap:10px;margin-top:6px}
+.row.first{margin-top:18px}
+.av{width:40px;height:40px;flex:none;border-radius:15px;background:#d9d9d9}
+.row:not(.first) .av{height:0;background:none}
+.name{font-size:13px;margin-bottom:3px}
+.line{display:flex;align-items:flex-end;gap:4px}
+.b{background:#fff;border-radius:15px;padding:8px 13px;max-width:270px;word-break:keep-all;overflow-wrap:anywhere}
+.me{justify-content:flex-end}
+.me .b{background:#fee500}
+.zero{color:#fee500;font-size:11px;font-weight:700}
+footer{margin:8px 14px 12px;background:#e4ebf1;border-radius:26px;padding:7px;display:flex;align-items:center;gap:10px}
+.c{width:36px;height:36px;flex:none;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.send{background:#fee500}
+#input{flex:1;font-size:15px;min-width:0}
+#hint,#replay{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;white-space:nowrap;padding:12px 24px;border:0;border-radius:30px;background:rgba(0,0,0,.38);color:#fff;font:700 18px/1.4 inherit;font-family:inherit}
+#hint{pointer-events:none;transition:opacity .4s}
+#hint.dim{opacity:.4}
+#replay{cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app" tabindex="0" aria-label="클릭하면 다음 메시지가 나타납니다">
+<header>
+<button class="btn" id="back" aria-label="처음부터 다시"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+<h1>단톡방1</h1>
+<div class="btn right"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l5 6"/></svg><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></div>
+</header>
+<main id="chat" aria-live="polite"></main>
+<footer><span class="c"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg></span><span id="input"></span><span class="c send"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg></span></footer>
+<div id="hint">화면을 클릭하세요</div>
+<button id="replay" hidden>다시보기</button>
+</div>
+<script>
+const K="김성하",C="조세연",H="허지원",Y="최유진",M="";
+const out="!박민경님이 퇴장하셨습니다",inv="!허지원님이 박민경님을 초대하였습니다";
+const script=[
+"!조세연님이 박민경님을 초대했습니다",
+[K,"야ㅋㅋ"],[K,"너 도윤이 뒷담 까고 다닌다며?"],
+[C,"아니 존나 웃겨ㅋㅋㅋㅋ"],[C,"너 뭐 되는 것 같아?",1],
+[M,"어..?"],[M,"갑자기 왜 그래..?"],[M,"무슨 소리야 이게...?"],
+[K,"심지어 대놓고 편지에 지랄을ㅋㅋ.."],[K,"뭐 데스노트임?ㅋㅋㅋㅋㅋ"],
+[M,"뭐..?"],[M,"내가 안그랬어....!"],
+[H,"지랄하네ㅋㅋㅋ"],[H,"진짜 자아 존나 비대하네"],[H,"왜 그렇게 삶?ㅋㅋ"],
+out,inv,
+[M,"유진아...."],[M,"뭐라고 말 좀 해줘..."],[M,"너는 알잖아..내가 도윤이 좋아하는거..."],[M,"근데 내가 왜 도윤이 뒷담을 까고 다니는데...?"],
+[Y,"민경아"],[Y,"너가 도윤이를 좋아한다니 무슨 소리야?"],[Y,"너 나한테도 도윤이 뒷담 깠잖아..ㅋㅋ"],[Y,"우리 거짓말 까지 하진 말자..ㅋ"],[Y,"인정안해?"],
+[M,"뭐?"],[M,"무슨 소리를 하는거야..???"],[M,"거짓말 하는건 너잖아!!!"],
+[C,"왘ㅋㅋㅋ"],[C,"좋아한다고 구라까는거 ㄹㅇ혐스럽네..."],[C,"진짜 존재가 민폐다..."],
+out,inv,
+[M,"...."],
+"?나한테 진짜로 왜 그러는 거야..?"
+];
+const chat=document.getElementById("chat"),input=document.getElementById("input");
+const hint=document.getElementById("hint"),replay=document.getElementById("replay");
+let i=0,prev=null,timer=null;
+function type(text){
+  const chars=Array.from(text);let n=0;
+  timer=setInterval(()=>{input.textContent+=chars[n++];if(n>=chars.length){clearInterval(timer);hint.hidden=true;replay.hidden=false}},140);
+}
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e}
+function next(){
+  if(i>=script.length)return;
+  const s=script[i++];
+  hint.classList.add("dim");
+  if(typeof s==="string"){
+    if(s[0]==="?"){type(s.slice(1));return}
+    chat.append(el("div","sys",s.slice(1)));prev=null;
+  }else{
+    const [who,text,zero]=s,first=who!==prev;prev=who;
+    const row=el("div","row"+(first?" first":"")+(who?"":" me"));
+    const line=el("div","line");line.append(el("div","b",text));
+    if(zero)line.append(el("span","zero","0"));
+    if(who){const col=el("div","");if(first)col.append(el("div","name",who));col.append(line);row.append(el("div","av"),col)}
+    else row.append(line);
+    chat.append(row);
+  }
+  chat.scrollTop=chat.scrollHeight;
+}
+const app=document.getElementById("app");
+app.addEventListener("click",next);
+app.addEventListener("keydown",e=>{if(e.target===app&&(e.key===" "||e.key==="Enter"||e.key==="ArrowRight")){e.preventDefault();next()}});
+function restart(e){e.stopPropagation();clearInterval(timer);chat.textContent="";input.textContent="";i=0;prev=null;hint.hidden=false;hint.classList.remove("dim");replay.hidden=true;app.focus()}
+document.getElementById("back").addEventListener("click",restart);
+replay.addEventListener("click",restart);
+app.focus();
+</script>
+</body>
+</html>
